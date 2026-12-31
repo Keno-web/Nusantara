@@ -13,11 +13,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Ambil repository
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Ekstrak ZIP project
       - name: Extract project ZIP
         run: |
           mkdir -p /tmp/game
@@ -32,33 +30,30 @@ jobs:
 
           cp -a "$(dirname "$PROJECT")"/. .
 
-          echo "Project berhasil diekstrak"
-          ls -la
-
-      # 3. Setup Godot
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
 
-      # 4. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 5. Setup Android SDK (FIXED)
+      # Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-34
-            build-tools;34.0.0
 
-      # 6. Install Godot Android Export Templates
+      # Install Android SDK packages separately
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-34"
+          sdkmanager "build-tools;34.0.0"
+
+      # Install Godot export templates
       - name: Install Godot export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
@@ -73,24 +68,23 @@ jobs:
           cp -R /tmp/templates/templates/. \
             "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
-      # 7. Import project
+      # Import project
       - name: Import project
         run: |
           godot --headless --editor --path . --quit
 
-      # 8. Build APK
+      # Build APK
       - name: Build APK
         run: |
           mkdir -p build
 
           godot --headless \
             --path . \
-            --export-debug "Android" \
-            build/Nusantara.apk
+            --export-debug "Android" build/Nusantara.apk
 
           test -s build/Nusantara.apk
 
-      # 9. Upload APK
+      # Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
